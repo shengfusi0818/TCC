@@ -29,8 +29,31 @@
             $name = $conn->real_escape_string($_POST['name']);
             $description = $conn->real_escape_string($_POST['description']);
             $price = $conn->real_escape_string($_POST['price']);
-            $image_url = $conn->real_escape_string($_POST['image_url']);
+            $image_url = $conn->real_escape_string($_POST['image_url']); // Default to existing/posted URL
             $id_update = $conn->real_escape_string($_POST['id']);
+
+            // Handle File Upload
+            if (isset($_FILES['image']) && $_FILES['image']['error'] == 0) {
+                $target_dir = "uploads/";
+                if (!file_exists($target_dir)) {
+                    mkdir($target_dir, 0777, true);
+                }
+
+                $file_extension = pathinfo($_FILES["image"]["name"], PATHINFO_EXTENSION);
+                $new_filename = uniqid() . "." . $file_extension;
+                $target_file = $target_dir . $new_filename;
+                
+                $allowed_types = array('jpg', 'jpeg', 'png', 'gif');
+                if (in_array(strtolower($file_extension), $allowed_types)) {
+                    if (move_uploaded_file($_FILES["image"]["tmp_name"], $target_file)) {
+                        $image_url = $target_file; // Overwrite with new file path
+                    } else {
+                        echo "<p style='color: red; text-align: center;'>Sorry, there was an error uploading your file.</p>";
+                    }
+                } else {
+                    echo "<p style='color: red; text-align: center;'>Sorry, only JPG, JPEG, PNG & GIF files are allowed.</p>";
+                }
+            }
 
             $sql = "UPDATE items SET name='$name', description='$description', price='$price', image_url='$image_url' WHERE id=$id_update";
 
@@ -51,7 +74,7 @@
             $row = $result->fetch_assoc();
         ?>
 
-        <form method="POST" action="">
+        <form method="POST" action="" enctype="multipart/form-data">
             <input type="hidden" name="id" value="<?php echo $row['id']; ?>">
             
             <div class="form-group">
@@ -65,7 +88,16 @@
             </div>
 
             <div class="form-group">
-                <label for="image_url">Image URL (Optional)</label>
+                <label for="image">Item Image</label>
+                <?php if (!empty($row['image_url'])): ?>
+                    <div style="margin-bottom: 10px;">
+                        <img src="<?php echo htmlspecialchars($row['image_url']); ?>" alt="Current Image" style="max-width: 100px; max-height: 100px; display: block; margin-bottom: 5px;">
+                        <small>Current Image</small>
+                    </div>
+                <?php endif; ?>
+                <input type="file" id="image" name="image" accept="image/*">
+                
+                <p style="margin-top: 10px; font-size: 0.9em; color: #666;">Or update URL:</p>
                 <input type="text" id="image_url" name="image_url" value="<?php echo htmlspecialchars($row['image_url']); ?>">
             </div>
 
